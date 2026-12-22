@@ -44,8 +44,14 @@ def download():
     return data
 
 def download_bucket():
-    data = download()
     s3 = boto3.client("s3")
+    response = s3.get_object(Bucket="otsaloma.io", Key="sahko/prices.json")
+    data = di.DataFrame.from_json(response["Body"].read().decode("utf-8"))
+    tomorrow = di.dt.today() + np.timedelta64(1, "D")
+    if data.date.max() >= str(tomorrow):
+        print("Bucket already has tomorrow's prices, skipping download.")
+        return
+    data = download()
     s3.put_object(
         Bucket="otsaloma.io",
         Key="sahko/prices.json",
